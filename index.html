@@ -646,8 +646,47 @@
       .menu a { font-size: 2.2rem; }
     }
 
+    /* ============================================================
+       STATIC MODE — no motion anywhere. The 3D site is rendered once
+       into still background pictures; sections scroll normally.
+       ============================================================ */
+    #scene { visibility: hidden; pointer-events: none; transition: none; }
+    .grain, .note > span, .scroll-cue span::after, .card-featured::after, .sun-rays, .sun-core { animation: none; }
+    .grain { inset: 0; }
+    .panel-shine { display: none; }
+    .accent path, .note path, .card-icon * { stroke-dashoffset: 0; transition: none; }
+    .nav { transition: none; }
+
+    .hero, .build { background: var(--concrete) center / cover no-repeat; }
+    .statement { background: var(--night) center / cover no-repeat; }
+
+    .build { height: auto; }
+    .build-sticky { position: relative; top: auto; height: auto; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 130px 0 50px; }
+    .build-head { position: relative; top: auto; }
+    .steps { position: relative; bottom: auto; margin-top: 60px; }
+    .step-stack { position: static; width: 100%; height: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .step { position: relative; inset: auto; opacity: 1; transform: none; filter: none; transition: none; }
+    .hud { display: none; }
+
+    .values-track { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; width: auto; height: auto; max-width: var(--max); margin: 0 auto; padding: clamp(90px, 12vw, 160px) var(--gutter); }
+    .v-panel { width: auto; min-height: 380px; align-self: stretch; }
+    .v-panel.intro { grid-column: 1 / -1; width: auto; min-height: 0; padding-bottom: 20px; }
+    .values-bar { display: none; }
+
+    .statement { height: auto; }
+    .statement-sticky { position: relative; top: auto; height: auto; min-height: 100vh; min-height: 100svh; padding-bottom: 120px; }
+
+    @media (max-width: 1100px) { .step-stack { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px) {
+      .build-sticky { padding: 110px 0 30px; }
+      .steps .container { flex-direction: column; }
+      .values-track { grid-template-columns: 1fr; }
+      .v-panel { min-height: 0; }
+    }
+    @media (max-width: 620px) { .step-stack { grid-template-columns: 1fr; gap: 12px; } }
+    @media (max-height: 560px) and (orientation: landscape) { .step-stack { width: 100%; } .step p { display: block; } }
+
     @media (prefers-reduced-motion: reduce) {
-      .fx { display: none; }
       *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
       .accent path, .note path, .card-icon * { stroke-dashoffset: 0; }
     }
@@ -665,7 +704,6 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -719,13 +757,13 @@
 
       <div class="note" data-hero-note aria-hidden="true">
         <svg viewBox="0 0 70 60"><path pathLength="1" d="M62 8 C 40 6, 18 18, 14 46 M6 36 L14 48 L24 38"/></svg>
-        <span>scroll — we'll build<br>one right here</span>
+        <span>proper buildings,<br>built to last</span>
       </div>
 
       <div class="hero-foot">
         <div class="container">
           <span>Construction • Refurbishment • Solar</span>
-          <span class="scroll-cue"><span></span>Scroll to build</span>
+          <span class="scroll-cue"><span></span>Scroll to explore</span>
           <span id="coords">53.36° N · 2.73° W</span>
         </div>
       </div>
@@ -1107,7 +1145,9 @@
     /* ============================================================
        SETUP
        ============================================================ */
-    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Static site (client request): no intro, scroll-driven or ambient animation anywhere.
+    const RM = true;
+    const PREFERS_RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouch = matchMedia('(pointer: coarse)').matches;
     const isMobile = () => innerWidth <= 900;
     const $ = (s, r = document) => r.querySelector(s);
@@ -1205,7 +1245,7 @@
       e.preventDefault();
       closeMenu();
       if (lenis) lenis.scrollTo(target, { duration: 1, offset: 0 });
-      else (target === 0 ? document.body : target).scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+      else (target === 0 ? document.body : target).scrollIntoView({ behavior: PREFERS_RM ? 'auto' : 'smooth' });
     }));
 
     /* ============================================================
@@ -1234,8 +1274,6 @@
     function onScroll() {
       const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
       progressBar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-      if (!menu.classList.contains('is-open')) nav.classList.toggle('is-hidden', y > 300 && y > lastY + 2);
-      if (y < lastY - 2) nav.classList.remove('is-hidden');
       lastY = y;
     }
     addEventListener('scroll', onScroll, { passive: true });
@@ -1243,7 +1281,7 @@
     /* ============================================================
        POINTER PARALLAX + MAGNETIC BUTTONS
        ============================================================ */
-    if (!isTouch) {
+    if (!isTouch && !RM) {
       addEventListener('pointermove', e => {
         S.mouse.x = e.clientX / innerWidth * 2 - 1;
         S.mouse.y = e.clientY / innerHeight * 2 - 1;
@@ -1891,42 +1929,50 @@
     // fonts can arrive after first paint — refit the footer word and re-measure triggers when they do
     document.fonts?.ready.then(() => { fitGiant(); ScrollTrigger.refresh(); });
 
-    let sceneVisible = true;
+    // Render the 3D site once per section and use the pictures as still backgrounds.
+    const STILLS = [
+      { sel: '.hero', build: 0, dusk: 0 },
+      { sel: '.build', build: 1, dusk: 0 },
+      { sel: '.statement', build: 1, dusk: 1 },
+    ];
+    function paintStills() {
+      STILLS.forEach(st => {
+        S.build = S.buildT = st.build;
+        S.dusk = S.duskT = st.dusk;
+        updateScene();
+        $(st.sel).style.backgroundImage = `url(${canvas.toDataURL('image/jpeg', .9)})`;
+      });
+    }
+    updateHUD(1);
     threeReady.then(() => {
       initScene();
-      updateScene();
-      canvas.classList.add('is-on');
-      if (!RM) {
-        gsap.to(S.intro, { k: 1, duration: 2.2, ease: 'expo.out' });
-        gsap.to(S.intro, { build: .2, duration: 2.4, ease: 'power2.inOut', delay: .2 });
-      }
-      // render only while a 3D section is on screen
-      const vis = new Set();
-      const io = new IntersectionObserver(entries => {
-        entries.forEach(e => e.isIntersecting ? vis.add(e.target) : vis.delete(e.target));
-        sceneVisible = vis.size > 0;
+      paintStills();
+      // re-render the pictures only when the window width really changes (not mobile URL-bar resizes)
+      let lastW = innerWidth, rt;
+      addEventListener('resize', () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; paintStills(); } }, 300);
       });
-      $$('[data-scene]').forEach(el => io.observe(el));
-      renderer.setAnimationLoop(() => { if (sceneVisible) updateScene(); });
     }).catch(err => {
       console.warn('WebGL unavailable, using fallback.', err);
       document.documentElement.classList.add('no-webgl');
       canvas.remove();
       updateScene = null;
-      updateHUD(S.buildT || .2);
     });
 
     /* ============================================================
        SCROLL-DRIVEN ANIMATION
        ============================================================ */
-    ScrollTrigger.create({
-      trigger: '#approach', start: 'top 70%', end: 'bottom bottom', scrub: true,
-      onUpdate: s => { S.buildT = lerp(.2, 1, s.progress); if (!updateScene) updateHUD(S.buildT); },
-    });
-    ScrollTrigger.create({
-      trigger: '#statement', start: 'top 85%', end: 'top top', scrub: true,
-      onUpdate: s => { S.duskT = s.progress; },
-    });
+    if (!RM) {
+      ScrollTrigger.create({
+        trigger: '#approach', start: 'top 70%', end: 'bottom bottom', scrub: true,
+        onUpdate: s => { S.buildT = lerp(.2, 1, s.progress); if (!updateScene) updateHUD(S.buildT); },
+      });
+      ScrollTrigger.create({
+        trigger: '#statement', start: 'top 85%', end: 'top top', scrub: true,
+        onUpdate: s => { S.duskT = s.progress; },
+      });
+    }
     if (RM) { S.buildT = 1; }
 
     // hero copy drifts away as the build begins
