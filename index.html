@@ -509,6 +509,8 @@
     .footer { background: var(--night); color: var(--paper); padding: 90px 0 30px; padding-bottom: calc(30px + env(safe-area-inset-bottom)); overflow: hidden; }
     .footer-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; }
     .footer-tag { margin-top: 18px; color: rgba(244,241,235,.6); }
+    .footer-email { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; font-family: var(--f-display); font-stretch: 110%; font-weight: 700; font-size: clamp(17px, 1.6vw, 22px); color: #fff; border-bottom: 1.5px solid var(--orange); padding-bottom: 4px; overflow-wrap: anywhere; transition: color .3s; }
+    .footer-email:hover { color: var(--orange); }
     .footer h3 { font-family: var(--f-mono); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(244,241,235,.45); margin-bottom: 16px; }
     .footer-company p { color: rgba(244,241,235,.75); font-size: 15px; line-height: 1.9; }
     .footer-company strong { color: #fff; }
@@ -1068,6 +1070,7 @@
           <span class="brand-name">PURSTONE <strong>CONSTRUCTION</strong></span>
         </a>
         <p class="footer-tag">Commercial construction across the UK.</p>
+        <a class="footer-email" href="mailto:Info@purstone-construction.co.uk">Info@purstone-construction.co.uk <span aria-hidden="true">→</span></a>
       </div>
       <div class="footer-company">
         <h3>Company information</h3>
