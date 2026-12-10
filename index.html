@@ -647,15 +647,11 @@
     }
 
     /* ============================================================
-       STATIC MODE — no motion anywhere. The 3D site is rendered once
-       into still background pictures; sections scroll normally.
+       STILL BUILDING — the 3D site is rendered once into still
+       background pictures; cards and content still animate.
        ============================================================ */
     #scene { visibility: hidden; pointer-events: none; transition: none; }
-    .grain, .note > span, .scroll-cue span::after, .card-featured::after, .sun-rays, .sun-core { animation: none; }
-    .grain { inset: 0; }
-    .panel-shine { display: none; }
-    .accent path, .note path, .card-icon * { stroke-dashoffset: 0; transition: none; }
-    .nav { transition: none; }
+    .grain { animation: none; inset: 0; }
 
     .hero, .build { background: var(--concrete) center / cover no-repeat; }
     .statement { background: var(--night) center / cover no-repeat; }
@@ -665,13 +661,16 @@
     .build-head { position: relative; top: auto; }
     .steps { position: relative; bottom: auto; margin-top: 60px; }
     .step-stack { position: static; width: 100%; height: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .step { position: relative; inset: auto; opacity: 1; transform: none; filter: none; transition: none; }
+    .step { position: relative; inset: auto; opacity: 1; transform: none; filter: none; transition: none; transform-style: preserve-3d; will-change: transform; }
+    .step::after { content: ''; position: absolute; left: 30px; right: 30px; bottom: 0; height: 3px; border-radius: 3px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
+    .step:hover::after { transform: scaleX(1); }
     .hud { display: none; }
 
-    .values-track { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; width: auto; height: auto; max-width: var(--max); margin: 0 auto; padding: clamp(90px, 12vw, 160px) var(--gutter); }
-    .v-panel { width: auto; min-height: 380px; align-self: stretch; }
-    .v-panel.intro { grid-column: 1 / -1; width: auto; min-height: 0; padding-bottom: 20px; }
-    .values-bar { display: none; }
+    /* reduced-motion visitors get the values as a plain grid instead of the sideways scroll */
+    .rm .values-track { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; width: auto; height: auto; max-width: var(--max); margin: 0 auto; padding: clamp(90px, 12vw, 160px) var(--gutter); }
+    .rm .v-panel { width: auto; min-height: 380px; align-self: stretch; }
+    .rm .v-panel.intro { grid-column: 1 / -1; width: auto; min-height: 0; }
+    .rm .values-bar { display: none; }
 
     .statement { height: auto; }
     .statement-sticky { position: relative; top: auto; height: auto; min-height: 100vh; min-height: 100svh; padding-bottom: 120px; }
@@ -680,8 +679,8 @@
     @media (max-width: 900px) {
       .build-sticky { padding: 110px 0 30px; }
       .steps .container { flex-direction: column; }
-      .values-track { grid-template-columns: 1fr; }
-      .v-panel { min-height: 0; }
+      .rm .values-track { grid-template-columns: 1fr; }
+      .rm .v-panel { min-height: 0; }
     }
     @media (max-width: 620px) { .step-stack { grid-template-columns: 1fr; gap: 12px; } }
     @media (max-height: 560px) and (orientation: landscape) { .step-stack { width: 100%; } .step p { display: block; } }
@@ -801,22 +800,22 @@
         <div class="steps">
           <div class="container">
             <div class="step-stack">
-              <article class="step is-active">
+              <article class="step is-active" data-tilt>
                 <div class="step-top"><span><b>01</b> / 04</span><span>Groundwork</span></div>
                 <h3>Start with what nobody sees.</h3>
                 <p>Every good building starts underground. We set out the site, get the foundations right and pour a slab that's built to carry the load for decades.</p>
               </article>
-              <article class="step">
+              <article class="step" data-tilt>
                 <div class="step-top"><span><b>02</b> / 04</span><span>Steel frame</span></div>
                 <h3>Up goes the frame.</h3>
                 <p>Columns, beams and the structure everything else hangs on. This is the day a patch of ground suddenly starts to look like a building.</p>
               </article>
-              <article class="step">
+              <article class="step" data-tilt>
                 <div class="step-top"><span><b>03</b> / 04</span><span>Envelope &amp; doors</span></div>
                 <h3>Make it work for customers.</h3>
                 <p>Cladding, roller shutters and an entrance people actually want to walk into — the point where a storage centre starts to feel like a business.</p>
               </article>
-              <article class="step">
+              <article class="step" data-tilt>
                 <div class="step-top"><span><b>04</b> / 04</span><span>Roof &amp; solar</span></div>
                 <h3>Put the roof to work.</h3>
                 <p>We've added solar panels to numerous storage centres we've completed — helping sites make better use of their available space and run more sustainably.</p>
@@ -1145,9 +1144,10 @@
     /* ============================================================
        SETUP
        ============================================================ */
-    // Static site (client request): no intro, scroll-driven or ambient animation anywhere.
-    const RM = true;
-    const PREFERS_RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The 3D building is shown as still pictures (client request); cards and content still animate.
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const PREFERS_RM = RM;
+    if (RM) document.documentElement.classList.add('rm');
     const isTouch = matchMedia('(pointer: coarse)').matches;
     const isMobile = () => innerWidth <= 900;
     const $ = (s, r = document) => r.querySelector(s);
@@ -1274,6 +1274,7 @@
     function onScroll() {
       const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
       progressBar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+      S.vel = Math.max(-60, Math.min(60, y - lastY));
       lastY = y;
     }
     addEventListener('scroll', onScroll, { passive: true });
@@ -1936,6 +1937,8 @@
       { sel: '.statement', build: 1, dusk: 1 },
     ];
     function paintStills() {
+      S.intro.k = S.intro.build = 1;
+      Object.assign(S.mouse, { x: 0, y: 0, sx: 0, sy: 0 });
       STILLS.forEach(st => {
         S.build = S.buildT = st.build;
         S.dusk = S.duskT = st.dusk;
@@ -1963,16 +1966,6 @@
     /* ============================================================
        SCROLL-DRIVEN ANIMATION
        ============================================================ */
-    if (!RM) {
-      ScrollTrigger.create({
-        trigger: '#approach', start: 'top 70%', end: 'bottom bottom', scrub: true,
-        onUpdate: s => { S.buildT = lerp(.2, 1, s.progress); if (!updateScene) updateHUD(S.buildT); },
-      });
-      ScrollTrigger.create({
-        trigger: '#statement', start: 'top 85%', end: 'top top', scrub: true,
-        onUpdate: s => { S.duskT = s.progress; },
-      });
-    }
     if (RM) { S.buildT = 1; }
 
     // hero copy drifts away as the build begins
@@ -2034,6 +2027,12 @@
         scrollTrigger: { trigger: '#aboutLead', start: 'top 80%', end: 'bottom 45%', scrub: true },
       });
 
+      // approach step cards fly in one after another
+      gsap.from('.step', {
+        y: 80, rotateX: 16, opacity: 0, duration: .8, ease: 'expo.out', stagger: .1, transformPerspective: 900,
+        scrollTrigger: { trigger: '.step-stack', start: 'top 88%' },
+      });
+
       // service cards
       gsap.from('.card', {
         y: 70, rotateX: 14, opacity: 0, duration: .8, ease: 'expo.out', stagger: .07,
@@ -2043,11 +2042,11 @@
       // quote
       gsap.from(quoteChars, {
         yPercent: 120, opacity: 0, rotate: 5, duration: .85, ease: 'expo.out', stagger: .014,
-        scrollTrigger: { trigger: '#statement', start: 'top 15%' },
+        scrollTrigger: { trigger: '#statement', start: 'top 60%' },
       });
       gsap.from('[data-quote-sub], .statement-mark', {
         y: 30, opacity: 0, duration: .75, ease: 'expo.out', stagger: .1, delay: .3,
-        scrollTrigger: { trigger: '#statement', start: 'top 15%' },
+        scrollTrigger: { trigger: '#statement', start: 'top 60%' },
       });
 
       // solar: panels drop onto the roof one by one, sun rises
